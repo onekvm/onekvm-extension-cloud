@@ -1,0 +1,221 @@
+{
+  "manifest_version": 1,
+  "id": "cloud",
+  "i18n": {
+    "default": {
+      "name": "OneKVM Cloud",
+      "description": "Connect this device to OneKVM Cloud or a compatible custom endpoint."
+    },
+    "zh": {
+      "name": "OneKVM Cloud",
+      "description": "将此设备连接到 OneKVM Cloud 或兼容的自定义端点。"
+    },
+    "zh-TW": {
+      "name": "OneKVM Cloud",
+      "description": "將此裝置連線到 OneKVM Cloud 或相容的自訂端點。"
+    }
+  },
+  "version": "@VERSION@",
+  "api_version": 2,
+  "runtime_identity": "dedicated",
+  "architecture": "@ARCH@",
+  "kind": "cloud-provider",
+  "author": "OneKVM",
+  "homepage": "https://github.com/onekvm/onekvm-extension-cloud",
+  "entrypoint": "bin/onekvm-extension-cloud",
+  "permissions": ["network"],
+  "capabilities": ["auth", "hid", "video.mjpeg", "video.encoded", "video.webrtc"],
+  "default_enabled": false,
+  "routes": [
+    {"path": "callback", "backend": "unix", "socket": "provider.sock", "auth": "public"}
+  ],
+  "methods": [
+    {
+      "name": "status",
+      "command": ["bin/onekvm-extension-cloud", "--status"],
+      "timeout_seconds": 5
+    },
+    {
+      "name": "confirm",
+      "command": ["bin/onekvm-extension-cloud", "--confirm"],
+      "timeout_seconds": 120
+    },
+    {
+      "name": "cancel",
+      "command": ["bin/onekvm-extension-cloud", "--cancel"],
+      "timeout_seconds": 5
+    },
+    {
+      "name": "begin_oauth",
+      "command": ["bin/onekvm-extension-cloud", "--begin-oauth"],
+      "args": [{"name": "origin", "type": "string", "required": true}],
+      "timeout_seconds": 20
+    }
+  ],
+  "auth_provider": {
+    "method": "confirm",
+    "cancel_method": "cancel",
+    "prompt": {
+      "code_digits": 6,
+      "poll_seconds": 3,
+      "i18n": {
+        "default": {
+          "label": "OneKVM Cloud",
+          "login": "Send a sign-in email to the device owner. It may include your IP address.",
+          "begin": "Send email",
+          "pending": "Enter the six-digit code or open the approval link in the email and confirm.",
+          "code": "Email code",
+          "invalid": "Check the six-digit code in your email and try again.",
+          "unavailable": "Could not reach OneKVM Cloud. Try again.",
+          "rate_limited": "Too many emails requested. Try again in 15 minutes or choose another sign-in method.",
+          "enroll": "Ask the device owner to approve setup using the email link. The email may include your IP address.",
+          "waiting": "Waiting for email approval"
+        },
+        "zh": {
+          "label": "OneKVM Cloud",
+          "login": "向设备所有者发送登录确认邮件。邮件可能包含你的 IP 地址。",
+          "begin": "发送确认邮件",
+          "pending": "输入邮件中的 6 位验证码，或打开邮件里的同意链接并确认。",
+          "code": "邮箱验证码",
+          "invalid": "验证码有误，请核对邮件中的 6 位数字后重试。",
+          "unavailable": "暂时无法连接 OneKVM Cloud，请重试。",
+          "rate_limited": "确认邮件发送过于频繁。请在 15 分钟后重试，或选择其他验证方式。",
+          "enroll": "请设备所有者通过邮件中的链接确认开启登录验证。邮件可能包含你的 IP 地址。",
+          "waiting": "等待邮件确认"
+        },
+        "zh-TW": {
+          "label": "OneKVM Cloud",
+          "login": "向裝置擁有者寄送登入確認郵件。郵件可能包含你的 IP 位址。",
+          "begin": "寄送確認郵件",
+          "pending": "輸入郵件中的 6 位數驗證碼，或開啟郵件中的同意連結並確認。",
+          "code": "電子郵件驗證碼",
+          "invalid": "驗證碼有誤，請核對郵件中的 6 位數字後重試。",
+          "unavailable": "暫時無法連線至 OneKVM Cloud，請重試。",
+          "rate_limited": "確認郵件寄送過於頻繁。請在 15 分鐘後再試，或選擇其他驗證方式。",
+          "enroll": "請裝置擁有者透過郵件中的連結確認啟用登入驗證。郵件可能包含你的 IP 位址。",
+          "waiting": "等待郵件確認"
+        }
+      }
+    }
+  },
+  "icon": {"source": "custom", "path": "web/logo.svg"},
+  "page": {
+    "title": "OneKVM Cloud",
+    "renderer": "vue",
+    "entrypoint": "web/page.js",
+    "icon": {"source": "custom", "path": "web/logo.svg"}
+  },
+  "settings_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["service_enabled", "endpoint_mode", "cloudflare_access_enabled", "heartbeat_seconds", "connection_state", "active_endpoint", "instance_name", "enrolled", "device_id", "last_heartbeat", "last_error"],
+    "properties": {
+      "service_enabled": {
+        "type": "boolean", "title": "OneKVM Cloud", "default": true,
+        "i18n": {"default": "OneKVM Cloud", "zh": "OneKVM Cloud", "zh-TW": "OneKVM Cloud"}
+      },
+      "endpoint_mode": {
+        "type": "string", "title": "Cloud endpoint", "default": "official", "enum": ["official", "custom"],
+        "i18n": {"default": "Cloud endpoint", "zh": "云端点", "zh-TW": "雲端點"}
+      },
+      "custom_endpoint": {
+        "type": "string", "title": "Custom HTTPS endpoint", "default": "", "maxLength": 512,
+        "enabled_when": {"field": "endpoint_mode", "equals": "custom"},
+        "required_when": {"field": "endpoint_mode", "equals": "custom"},
+        "i18n": {"default": "Custom HTTPS endpoint", "zh": "自定义 HTTPS 端点", "zh-TW": "自訂 HTTPS 端點"}
+      },
+      "cloudflare_access_enabled": {
+        "type": "boolean", "title": "Cloudflare Access service authentication", "default": false,
+        "enabled_when": {"field": "endpoint_mode", "equals": "official"},
+        "i18n": {"default": "Cloudflare Access service authentication", "zh": "Cloudflare Access 服务认证", "zh-TW": "Cloudflare Access 服務驗證"}
+      },
+      "cloudflare_access_origin": {
+        "type": "string", "title": "Access token origin", "default": "", "maxLength": 512,
+        "enabled_when": {"field": "cloudflare_access_enabled", "equals": true},
+        "i18n": {"default": "Access token origin", "zh": "Access 令牌所属服务", "zh-TW": "Access 權杖所屬服務"}
+      },
+      "cloudflare_access_client_id": {
+        "type": "string", "title": "Access Client ID", "default": "", "maxLength": 256,
+        "enabled_when": {"field": "cloudflare_access_enabled", "equals": true},
+        "i18n": {"default": "Access Client ID", "zh": "Access Client ID", "zh-TW": "Access Client ID"}
+      },
+      "cloudflare_access_client_secret": {
+        "type": "string", "format": "password", "title": "Access Client Secret", "default": "", "maxLength": 512,
+        "enabled_when": {"field": "cloudflare_access_enabled", "equals": true},
+        "i18n": {"default": "Access Client Secret", "zh": "Access Client Secret", "zh-TW": "Access Client Secret"}
+      },
+      "enrollment_code": {
+        "type": "string", "format": "password", "title": "Binding code", "default": "", "maxLength": 64,
+        "i18n": {"default": "Binding code", "zh": "绑定码", "zh-TW": "綁定碼"}
+      },
+      "enrollment_origin": {
+        "type": "string", "title": "Binding code origin", "default": "", "maxLength": 512,
+        "i18n": {"default": "Binding code origin", "zh": "绑定码所属服务", "zh-TW": "綁定碼所屬服務"}
+      },
+      "device_name": {
+        "type": "string", "title": "Device name", "default": "", "maxLength": 128, "readOnly": true,
+        "i18n": {"default": "Device name", "zh": "设备名称", "zh-TW": "裝置名稱"}
+      },
+      "heartbeat_seconds": {
+        "type": "integer", "title": "Heartbeat interval (seconds)", "default": 30, "minimum": 15, "maximum": 300,
+        "i18n": {"default": "Heartbeat interval (seconds)", "zh": "心跳间隔（秒）", "zh-TW": "心跳間隔（秒）"}
+      },
+      "zero_trust": {
+        "type": "boolean", "title": "Zero trust", "default": false,
+        "i18n": {"default": "Zero trust", "zh": "零信任", "zh-TW": "零信任"}
+      },
+      "allow_screenshot": {
+        "type": "boolean", "title": "Allow cloud screenshots", "default": false,
+        "i18n": {"default": "Allow cloud screenshots", "zh": "允许云端截图", "zh-TW": "允許雲端截圖"}
+      },
+      "allow_readonly_stream": {
+        "type": "boolean", "title": "Allow a read-only cloud view", "default": false,
+        "i18n": {"default": "Allow a read-only cloud view", "zh": "允许云端只读画面", "zh-TW": "允許雲端唯讀畫面"}
+      },
+      "allow_mcp": {
+        "type": "boolean", "title": "Allow cloud MCP", "default": false,
+        "i18n": {"default": "Allow cloud MCP", "zh": "允许云端 MCP", "zh-TW": "允許雲端 MCP"}
+      },
+      "connection_state": {
+        "type": "string", "title": "Connection state", "default": "Not started", "maxLength": 128, "readOnly": true,
+        "i18n": {"default": "Connection state", "zh": "连接状态", "zh-TW": "連線狀態"}
+      },
+      "active_endpoint": {
+        "type": "string", "title": "Active endpoint", "default": "—", "maxLength": 512, "readOnly": true,
+        "i18n": {"default": "Active endpoint", "zh": "当前端点", "zh-TW": "目前端點"}
+      },
+      "instance_name": {
+        "type": "string", "title": "Cloud instance", "default": "—", "maxLength": 256, "readOnly": true,
+        "i18n": {"default": "Cloud instance", "zh": "云实例", "zh-TW": "雲端執行個體"}
+      },
+      "enrolled": {
+        "type": "boolean", "title": "Device enrolled", "default": false, "readOnly": true,
+        "i18n": {"default": "Device enrolled", "zh": "设备已注册", "zh-TW": "裝置已註冊"}
+      },
+      "device_id": {
+        "type": "string", "title": "Cloud device ID", "default": "—", "maxLength": 128, "readOnly": true,
+        "i18n": {"default": "Cloud device ID", "zh": "云设备 ID", "zh-TW": "雲端裝置 ID"}
+      },
+      "last_heartbeat": {
+        "type": "string", "title": "Last heartbeat", "default": "Never", "maxLength": 128, "readOnly": true,
+        "i18n": {"default": "Last heartbeat", "zh": "最后心跳", "zh-TW": "最後心跳"}
+      },
+      "error_code": {
+        "type": "string", "title": "Error code", "default": "", "maxLength": 128, "readOnly": true,
+        "i18n": {"default": "Error code", "zh": "错误代码", "zh-TW": "錯誤代碼"}
+      },
+      "last_error": {
+        "type": "string", "title": "Last error", "default": "None", "maxLength": 4096, "readOnly": true,
+        "i18n": {"default": "Last error", "zh": "最后错误", "zh-TW": "最後錯誤"}
+      }
+    }
+  },
+  "secret_fields": ["/cloudflare_access_client_secret", "/enrollment_code"],
+  "memory_budget": "16M",
+  "resource_limits": {"memory_max": "64M", "cpu_quota": "20%", "tasks_max": 32, "limit_nofile": 128},
+  "healthcheck": {
+    "type": "exec",
+    "command": ["bin/onekvm-extension-cloud", "--health"],
+    "timeout_seconds": 5
+  }
+}

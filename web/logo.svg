@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="96" height="96" role="img" aria-label="OneKVM">
+  <rect x="0" y="0" width="1024" height="1024" rx="190" fill="#061A3A"/>
+  <g transform="translate(190 190) scale(1.2578125)">
+    <path fill="#FFFFFF" d="M78 176L176 78H238V444H150V204H78Z"/>
+    <path fill="#1677FF" d="M238 256L356 78H454L336 256L458 444H354Z"/>
+  </g>
+</svg>

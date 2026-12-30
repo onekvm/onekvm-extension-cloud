@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "columns": 1,
+  "sections": [
+    {
+      "title": "Status",
+      "i18n": {"default": "Status", "zh": "状态", "zh-TW": "狀態"},
+      "columns": 1,
+      "settings": ["connection_state", "active_endpoint", "instance_name", "device_id", "last_heartbeat", "last_error"]
+    },
+    {
+      "title": "Cloud endpoint",
+      "i18n": {"default": "Cloud endpoint", "zh": "云端点", "zh-TW": "雲端點"},
+      "columns": 1,
+      "settings": ["service_enabled", "endpoint_mode", "custom_endpoint"]
+    },
+    {
+      "title": "Device enrollment",
+      "i18n": {"default": "Device enrollment", "zh": "设备认领", "zh-TW": "裝置認領"},
+      "columns": 1,
+      "settings": ["enrollment_code", "heartbeat_seconds"]
+    },
+    {
+      "title": "Zero trust",
+      "i18n": {"default": "Zero trust", "zh": "零信任", "zh-TW": "零信任"},
+      "columns": 1,
+      "settings": ["zero_trust"]
+    },
+    {
+      "title": "Remote viewing",
+      "i18n": {"default": "Remote viewing", "zh": "远程画面", "zh-TW": "遠端畫面"},
+      "columns": 1,
+      "settings": ["allow_screenshot", "allow_readonly_stream"]
+    },
+    {
+      "title": "MCP",
+      "i18n": {"default": "MCP", "zh": "MCP", "zh-TW": "MCP"},
+      "columns": 1,
+      "settings": ["allow_mcp"]
+    }
+  ]
+}
+

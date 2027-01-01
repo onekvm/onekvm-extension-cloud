@@ -1,5 +1,5 @@
 {
-  "manifest_version": 1,
+  "manifest_version": 2,
   "id": "cloud",
   "i18n": {
     "default": {
@@ -23,7 +23,8 @@
   "author": "OneKVM",
   "homepage": "https://github.com/onekvm/onekvm-extension-cloud",
   "entrypoint": "bin/onekvm-extension-cloud",
-  "permissions": ["network"],
+  "permissions": ["network", "storage-transaction-write"],
+  "settings_output": "runtime",
   "capabilities": ["auth", "hid", "video.mjpeg", "video.encoded", "video.webrtc"],
   "default_enabled": false,
   "routes": [

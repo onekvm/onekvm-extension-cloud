@@ -333,7 +333,7 @@ fn pending_path(challenge_id: &str) -> PathBuf {
         })
         .take(128)
         .collect();
-    storage::data_dir().join(format!("login-confirm-{safe}.json"))
+    storage::runtime_dir(&storage::data_dir()).join(format!("login-confirm-{safe}.json"))
 }
 
 fn write_pending(challenge_id: &str, id: &str) -> Result<()> {

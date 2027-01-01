@@ -1,3 +1,4 @@
+mod userdata;
 mod api_webrtc;
 mod api_wire;
 mod cloud;
@@ -329,7 +330,7 @@ async fn heartbeat_cycle(
         if let Err(error) = &result {
             if error.enrollment_rejected_or_unsent() {
                 if let Some(attempt) = &attempt {
-                    attempt.clear();
+                    attempt.clear()?;
                 }
             } else if attempt.is_some() {
                 return Err(cloud::Error::EnrollmentUncertain.into());
@@ -344,10 +345,11 @@ async fn heartbeat_cycle(
             enrollment_code_hash: enrollment_hash,
         };
         let mut guard = credentials.lock().await;
-        guard.replace(credential.clone());
-        guard.save(root).context("save cloud credential")?;
+        guard
+            .persist(root, credential.clone())
+            .context("save cloud credential")?;
         if let Some(attempt) = attempt {
-            attempt.clear();
+            attempt.clear()?;
         }
         credential
     } else if let Some(credential) = existing {

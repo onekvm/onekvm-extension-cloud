@@ -6,7 +6,7 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-use crate::storage::write_json;
+use crate::storage::{runtime_dir, write_json};
 
 const RUNTIME_STATUS_FILE: &str = "runtime-status.json";
 const SETTINGS_OUTPUT_FILE: &str = "settings-output.json";
@@ -75,7 +75,7 @@ impl RuntimeStatus {
     }
 
     pub fn publish(&self, root: &Path) -> io::Result<()> {
-        write_json(&root.join(RUNTIME_STATUS_FILE), self, 0o600)?;
+        write_json(&runtime_dir(root).join(RUNTIME_STATUS_FILE), self, 0o600)?;
         let output = serde_json::json!({
             "connection_state": self.connection_state,
             "active_endpoint": self.active_endpoint,
@@ -86,12 +86,15 @@ impl RuntimeStatus {
             "last_error": self.last_error,
             "error_code": self.error_code,
         });
-        write_json(&root.join(SETTINGS_OUTPUT_FILE), &output, 0o640)
+        let path = std::env::var_os("ONEKVM_EXTENSION_SETTINGS_OUTPUT")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| runtime_dir(root).join(SETTINGS_OUTPUT_FILE));
+        write_json(&path, &output, 0o640)
     }
 }
 
 pub fn load(root: &Path) -> RuntimeStatus {
-    let path = root.join(RUNTIME_STATUS_FILE);
+    let path = runtime_dir(root).join(RUNTIME_STATUS_FILE);
     let Ok(data) = fs::read(&path) else {
         return RuntimeStatus {
             connection_state: "Not started".into(),
@@ -119,7 +122,7 @@ pub fn load(root: &Path) -> RuntimeStatus {
 }
 
 pub fn check_health(root: &Path, heartbeat_seconds: u64) -> io::Result<()> {
-    let metadata = fs::metadata(root.join(RUNTIME_STATUS_FILE))?;
+    let metadata = fs::metadata(runtime_dir(root).join(RUNTIME_STATUS_FILE))?;
     if !metadata.is_file() {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,

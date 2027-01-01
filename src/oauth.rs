@@ -264,7 +264,7 @@ fn start(
         .as_secs()
         .saturating_add(PENDING_SECONDS);
     storage::write_json(
-        &root.join(PENDING_FILE),
+        &storage::runtime_dir(root).join(PENDING_FILE),
         &StoredPending {
             version: 1,
             state_hash: hex_sha256(&state),
@@ -318,7 +318,7 @@ enum ConsumeError {
 }
 
 fn consume(root: &Path, state: &str, now: SystemTime) -> Result<Pending, ConsumeError> {
-    let path = root.join(PENDING_FILE);
+    let path = storage::runtime_dir(root).join(PENDING_FILE);
     let data = fs::read(&path).map_err(|_| ConsumeError::Rejected)?;
     let stored: StoredPending =
         serde_json::from_slice(&data).map_err(|_| ConsumeError::Rejected)?;
@@ -452,9 +452,8 @@ async fn complete(context: &CallbackContext, pending: &Pending, code: &str) -> R
         enrollment_code_hash: context.manual_code_hash.clone().unwrap_or_default(),
     };
     let mut credentials = context.credentials.lock().await;
-    credentials.replace(credential);
     credentials
-        .save(&context.root)
+        .persist(&context.root, credential)
         .context("save cloud credential")?;
     drop(credentials);
     client.succeeded(crate::endpoints::Channel::Http);

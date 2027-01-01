@@ -30,6 +30,13 @@ impl EnrollmentAttempt {
         // An exclusive marker also prevents two processes (e.g. the service
         // and a one-shot check) from submitting the same code concurrently.
         let path = root.join(format!("official-enrollment-{hash}.pending"));
+        if path.try_exists()? {
+            return Ok(None);
+        }
+        crate::userdata::write(|| Self::create(root, path))
+    }
+
+    fn create(root: &Path, path: PathBuf) -> io::Result<Option<Self>> {
         match fs::OpenOptions::new()
             .write(true)
             .create_new(true)
@@ -44,8 +51,11 @@ impl EnrollmentAttempt {
         Ok(Some(Self(path)))
     }
 
-    pub fn clear(&self) {
-        let _ = fs::remove_file(&self.0);
+    pub fn clear(&self) -> io::Result<()> {
+        crate::userdata::write(|| {
+            fs::remove_file(&self.0)?;
+            fs::File::open(self.0.parent().unwrap())?.sync_all()
+        })
     }
 }
 
@@ -56,8 +66,22 @@ pub fn data_dir() -> PathBuf {
 }
 
 pub fn prepare_directory(path: &Path) -> io::Result<()> {
+    // The host owns the mode of the dedicated account's data directory.
+    // Tightening 0750 here would force another repair at every restart.
+    if env::var_os("ONEKVM_EXTENSION_SOCKET").is_some() {
+        if fs::symlink_metadata(path)?.is_dir() {
+            return Ok(());
+        }
+        return Err(io::Error::other("invalid extension data directory"));
+    }
     fs::create_dir_all(path)?;
     fs::set_permissions(path, fs::Permissions::from_mode(0o700))
+}
+
+pub fn runtime_dir(fallback: &Path) -> PathBuf {
+    env::var_os("ONEKVM_EXTENSION_SOCKET")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| fallback.to_owned())
 }
 
 pub struct Identity {
@@ -130,7 +154,7 @@ pub struct CloudCredential {
     pub enrollment_code_hash: String,
 }
 
-#[derive(Default, Deserialize, Serialize)]
+#[derive(Clone, Default, Deserialize, Serialize)]
 pub struct CredentialStore {
     #[serde(default = "store_version")]
     version: u32,
@@ -227,6 +251,14 @@ impl CredentialStore {
         self.credentials.push(credential);
     }
 
+    pub fn persist(&mut self, root: &Path, credential: CloudCredential) -> io::Result<()> {
+        let mut next = self.clone();
+        next.replace(credential);
+        next.save(root)?;
+        *self = next;
+        Ok(())
+    }
+
     pub fn save(&self, root: &Path) -> io::Result<()> {
         write_json(&root.join(CREDENTIALS_FILE), self, 0o600)
     }
@@ -236,7 +268,18 @@ pub fn write_json<T: Serialize>(path: &Path, value: &T, mode: u32) -> io::Result
     let mut data = serde_json::to_vec_pretty(value)
         .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
     data.push(b'\n');
-    atomic_write(path, &data, mode)
+    if env::var_os("ONEKVM_EXTENSION_SOCKET")
+        .is_some_and(|dir| path.parent() == Some(Path::new(&dir)))
+    {
+        return atomic_write(path, &data, mode);
+    }
+    if fs::symlink_metadata(path).is_ok_and(|meta| {
+        meta.is_file() && meta.permissions().mode() & 0o7777 == mode
+    }) && fs::read(path).as_deref().ok() == Some(data.as_slice())
+    {
+        return Ok(());
+    }
+    crate::userdata::write(|| atomic_write(path, &data, mode))
 }
 
 fn atomic_write(path: &Path, data: &[u8], mode: u32) -> io::Result<()> {
@@ -300,7 +343,7 @@ mod tests {
         assert!(EnrollmentAttempt::begin(&root, &hash).unwrap().is_none());
         let new = crate::enrollment_code_hash("different");
         let retry = EnrollmentAttempt::begin(&root, &new).unwrap().unwrap();
-        retry.clear();
+        retry.clear().unwrap();
         assert!(EnrollmentAttempt::begin(&root, &new).unwrap().is_some());
         assert!(EnrollmentAttempt::begin(&root, &hash).unwrap().is_none());
         assert!(EnrollmentAttempt::begin(&root, "../invalid").is_err());
